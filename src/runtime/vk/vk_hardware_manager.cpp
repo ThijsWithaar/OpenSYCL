@@ -621,7 +621,11 @@ vk_hardware_manager::vk_hardware_manager()
                       ACPP_VERSION_PATCH), // applicationVersion
       "No Engine",                         // pEngineName
       VK_MAKE_VERSION(1, 0, 0),            // engineVersion
+#ifdef __ANDROID__
+      vk::ApiVersion12                     // apiVersion
+#else
       vk::ApiVersion14                     // apiVersion
+#endif
   };
 
   // Enable validation layer if requested
@@ -649,6 +653,7 @@ vk_hardware_manager::vk_hardware_manager()
   std::vector<const char *> enabled_extensions;
   auto ext_properties = _context.enumerateInstanceExtensionProperties();
   auto required_ext = vk::EXTDebugUtilsExtensionName;
+#if !defined(__ANDROID__) || !defined(NDEBUG)
   bool ext_unsupported = std::none_of(
       std::begin(ext_properties), std::end(ext_properties),
       [required_ext](auto const &ext_property) {
@@ -663,6 +668,7 @@ vk_hardware_manager::vk_hardware_manager()
                 .append(std::string(required_ext))});
   }
   enabled_extensions.push_back(required_ext);
+#endif
 
   // To layer ontop of moltenVK we need to opt-in to the Vulkan loader showing
   // non-conformant Vulkan implementations
@@ -832,6 +838,18 @@ vk_hardware_manager::vk_hardware_manager()
       _devices.emplace_back(phys_dev, *_instance,
                             static_cast<int>(_devices.size()),
                             backend_features);
+#ifdef __ANDROID__
+      const auto* dispatch = _devices.back().get_device().getDispatcher();
+      if (!dispatch->vkGetBufferDeviceAddress ||
+          !dispatch->vkWaitSemaphores || !dispatch->vkSignalSemaphore ||
+          !dispatch->vkGetSemaphoreCounterValue) {
+        HIPSYCL_DEBUG_ERROR << "vk_hardware_manager: physical device "
+                           << device_index
+                           << " is missing required Vulkan 1.2 entry points, skipping."
+                           << std::endl;
+        _devices.pop_back();
+      }
+#endif
     }
     device_index++;
   }
