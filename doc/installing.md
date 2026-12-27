@@ -10,6 +10,9 @@ Windows support with CPU and CUDA backends is expected to work when [linking Ada
 For Windows, you may also [download](https://nightly.link/AdaptiveCpp/AdaptiveCpp/workflows/windows-acppllvm/develop/AdaptiveCpp-LLVM20-Win.zip) nightly binaries for AdaptiveCpp from the `develop` branch.
 The project can also be cross compiled for Android for use on the CPU OMP backend and experimental [Vulkan backend](install-vulkan.md).
 
+See the [Android instructions](install-android.md) for the Debian host and
+Android runtime package presets.
+
 ## Installation from source (Linux)
 
 ### Software dependencies

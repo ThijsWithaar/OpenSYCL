@@ -1,6 +1,6 @@
 # AdaptiveCpp installation instructions for SPIR-V/OpenCL
 
-You will need an OpenCL implementation, and the OpenCL icd loader. The OpenCL library can be specified using `cmake -DOpenCL_LIBRARY=/path/to/libOpenCL.so`.
+You will need an OpenCL implementation, the OpenCL ICD loader, and the OpenCL C and C++ development headers. On Debian, these are provided by `ocl-icd-opencl-dev` and `opencl-clhpp-headers`. The OpenCL library can be specified using `cmake -DOpenCL_LIBRARY=/path/to/libOpenCL.so`, and the C++ headers using `-DOpenCL_CPP_INCLUDE_DIR=/path/to/include`.
 
 In order to generate correct code, AdaptiveCpp needs to use its own fork of the Khronos LLVM-SPIRV translator hosted at https://github.com/AdaptiveCpp/SPIRV-LLVM-Translator. It will *not* work with the upstream translator. When building, AdaptiveCpp will automatically fetch and build the llvm-spirv translator for the right LLVM version.
 

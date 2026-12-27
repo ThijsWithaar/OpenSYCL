@@ -292,25 +292,10 @@ if(WITH_VULKAN_BACKEND)
 endif() # WITH_VULKAN_BACKEND
 
 if(WITH_OPENCL_BACKEND)
-  include(FetchContent)
-  FetchContent_Declare(ocl-headers
-    GIT_REPOSITORY https://github.com/KhronosGroup/OpenCL-Headers
-    GIT_TAG 265df85aec478d14a5c5880d7bb92d7dd52714ef
-  )
-
-  FetchContent_MakeAvailable(ocl-headers)
-
-  add_library(ocl-headers INTERFACE)
-  target_include_directories(ocl-headers INTERFACE ${ocl-headers_SOURCE_DIR})
-
-  FetchContent_Declare(ocl-cxx-headers
-    GIT_REPOSITORY https://github.com/KhronosGroup/OpenCL-CLHPP
-    GIT_TAG 67d100e70612341707725b6648ccca4c10b0dc31
-  )
-  FetchContent_MakeAvailable(ocl-cxx-headers)
-
-  add_library(ocl-cxx-headers INTERFACE)
-  target_include_directories(ocl-cxx-headers INTERFACE ${ocl-cxx-headers_SOURCE_DIR}/include)
+  find_path(OpenCL_CPP_INCLUDE_DIR CL/opencl.hpp HINTS ${OpenCL_INCLUDE_DIRS})
+  if(NOT OpenCL_CPP_INCLUDE_DIR)
+    message(FATAL_ERROR "OpenCL C++ headers (CL/opencl.hpp) were not found")
+  endif()
 
   add_library(rt-backend-ocl SHARED
     ocl/ocl_backend.cpp
@@ -321,8 +306,8 @@ if(WITH_OPENCL_BACKEND)
     ocl/ocl_event.cpp
     ocl/ocl_queue.cpp)
 
-  target_include_directories(rt-backend-ocl PRIVATE ${HIPSYCL_SOURCE_DIR}/include)
-  target_link_libraries(rt-backend-ocl PRIVATE acpp-rt ${OpenCL_LIBRARIES} ocl-headers ocl-cxx-headers)
+  target_include_directories(rt-backend-ocl PRIVATE ${HIPSYCL_SOURCE_DIR}/include ${OpenCL_CPP_INCLUDE_DIR})
+  target_link_libraries(rt-backend-ocl PRIVATE acpp-rt OpenCL::OpenCL)
 
   target_compile_options(rt-backend-ocl PRIVATE ${HIPSYCL_RT_EXTRA_CXX_FLAGS})
   target_link_libraries(rt-backend-ocl PRIVATE ${HIPSYCL_RT_EXTRA_LINKER_FLAGS})

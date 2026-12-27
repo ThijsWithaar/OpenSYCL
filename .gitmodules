@@ -1,0 +1,18 @@
+[submodule "android/clspv"]
+	path = android/clspv
+	url = https://github.com/google/clspv.git
+[submodule "android/SPIRV-Headers"]
+	path = android/SPIRV-Headers
+	url = https://github.com/KhronosGroup/SPIRV-Headers.git
+[submodule "android/SPIRV-Tools"]
+	path = android/SPIRV-Tools
+	url = https://github.com/KhronosGroup/SPIRV-Tools.git
+[submodule "android/llvm-project"]
+	path = android/llvm-project
+	url = https://github.com/llvm/llvm-project.git
+[submodule "android/llvm-project-19"]
+	path = android/llvm-project-19
+	url = https://github.com/llvm/llvm-project.git
+[submodule "android/Vulkan-Hpp"]
+	path = android/Vulkan-Hpp
+	url = https://github.com/KhronosGroup/Vulkan-Hpp.git

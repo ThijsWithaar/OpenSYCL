@@ -1,0 +1,105 @@
+{
+	"version": 4,
+	"cmakeMinimumRequired": {
+		"major": 3,
+		"minor": 25,
+		"patch": 0
+	},
+	"configurePresets": [
+		{
+			"name": "linux-base",
+			"hidden": true,
+			"generator": "Ninja",
+			"binaryDir": "${sourceDir}/build-${presetName}",
+			"environment": {
+				"CCACHE_DIR": "$env{HOME}/.ccache"
+			},
+			"cacheVariables": {
+				"CMAKE_C_COMPILER_LAUNCHER": "ccache",
+				"CMAKE_CXX_COMPILER_LAUNCHER": "ccache",
+				"CMAKE_C_COMPILER": "/usr/bin/clang",
+				"CMAKE_CXX_COMPILER": "/usr/bin/clang++",
+				"CMAKE_BUILD_TYPE": "Release",
+				"CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+				"CMAKE_BUILD_WITH_INSTALL_RPATH": "TRUE",
+				"LLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR": "/usr/include/spirv",
+				"ACPP_COMPILER_FEATURE_PROFILE": "full",
+				"CPACK_GENERATOR": "DEB",
+				"CPACK_SET_DESTDIR": "ON",
+				"CPACK_DEB_COMPONENT_INSTALL": "OFF"
+			}
+		},
+		{
+			"name": "host-rocm",
+			"inherits": "linux-base",
+			"cacheVariables": {
+				"WITH_CPU_BACKEND": "ON",
+				"WITH_VULKAN_BACKEND": "OFF",
+				"WITH_CUDA_BACKEND": "OFF",
+				"WITH_OPENCL_BACKEND": "ON",
+				"WITH_ROCM_BACKEND": "ON",
+				"ROCM_PATH": "/opt/rocm/core",
+				"DEFAULT_TARGETS": "generic;hip:gfx1103",
+				"CPACK_PACKAGE_NAME": "adaptivecpp-host",
+				"CPACK_DEBIAN_PACKAGE_BREAKS": "hipsycl",
+				"CPACK_DEBIAN_PACKAGE_REPLACES": "hipsycl",
+				"CMAKE_INSTALL_PREFIX": "/opt/acpp"
+			}
+		},
+		{
+			"name": "android-arm64",
+			"inherits": "linux-base",
+			"environment": {
+				"ANDROID_NDK_VERSION": "28.0.13004108",
+				"ANDROID_NATIVE_API": "33"
+			},
+			"cacheVariables": {
+				"ACPP_ANDROID_DEPENDENCIES_ONLY": "ON",
+				"ANDROID_NDK": "/usr/lib/android-sdk/ndk/$env{ANDROID_NDK_VERSION}",
+				"ANDROID_ABI": "arm64-v8a",
+				"ANDROID_PLATFORM": "android-$env{ANDROID_NATIVE_API}",
+				"CMAKE_STRIP": "/usr/lib/android-sdk/ndk/$env{ANDROID_NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip",
+				"CPACK_STRIP_FILES": "ON",
+				"CMAKE_BUILD_TYPE": "Release",
+				"WITH_CPU_BACKEND": "ON",
+				"WITH_VULKAN_BACKEND": "ON",
+				"WITH_OPENCL_BACKEND": "OFF",
+				"WITH_CUDA_BACKEND": "OFF",
+				"WITH_ROCM_BACKEND": "OFF",
+				"CMAKE_INSTALL_PREFIX": "/opt/acpp-android-arm64-v8a"
+			}
+		},
+		{
+			"name": "android-x86_64",
+			"inherits": "android-arm64",
+			"cacheVariables": {
+				"ANDROID_ABI": "x86_64",
+				"CMAKE_INSTALL_PREFIX": "/opt/acpp-android-x86_64"
+			}
+		}
+	],
+	"buildPresets": [
+		{
+			"name": "host-rocm",
+			"configurePreset": "host-rocm",
+			"targets": [
+				"all",
+				"package"
+			]
+		},
+		{
+			"name": "android-arm64",
+			"configurePreset": "android-arm64",
+			"targets": [
+				"package"
+			]
+		},
+		{
+			"name": "android-x86_64",
+			"configurePreset": "android-x86_64",
+			"targets": [
+				"package"
+			]
+		}
+	]
+}

@@ -1,5 +1,84 @@
 # AdaptiveCpp Build and Install Instructions for Android
 
+The `android-arm64` and `android-x86_64` CMake presets build separate Android
+AdaptiveCpp runtime packages with OpenMP and Vulkan backends, bitcode, LLVM 19
+JIT tools, and clspv.
+Initialize the Android submodules, including Vulkan-Hpp's Vulkan-Headers, and
+install NDK 28.0.13004108 under `/usr/lib/android-sdk/ndk` before configuring.
+The build uses clspv's pinned SPIR-V sources and builds its host libclc first;
+Debian LLVM 19.1.7 table generators are used for the separate Android LLVM 19
+build. The DEBs install into `/opt/acpp-android-arm64-v8a` and
+`/opt/acpp-android-x86_64` without debug symbols. Their native API level
+defaults to 31; this is a minimum, independent of the device's SDK version.
+
+```sh
+git submodule update --init --recursive
+cmake --preset android-arm64
+cmake --build --preset android-arm64
+cmake --preset android-x86_64
+cmake --build --preset android-x86_64
+```
+
+The host `acpp` compiler is built separately using the `host-rocm` configure
+and build presets. All three DEBs have distinct names and prefixes
+and can be installed side-by-side. Vulkan execution depends on the emulator or
+device providing the required Vulkan features.
+The host package replaces the older `hipsycl` package; use a package manager
+that handles Debian package transitions when upgrading.
+
+To check the ABI and 16 KiB ELF packaging checks with small NDK-built fixtures:
+
+```sh
+cmake -DANDROID_NDK=/usr/lib/android-sdk/ndk/28.0.13004108 \
+  -DTEST_BINARY_DIR=build-android-package-tests -P tests/android_package.cmake
+```
+
+The SPIR-V Tools CMake package is installed under
+`lib/hipSYCL/ext/spirv-tools/lib/cmake/SPIRV-Tools` in the Android prefix.
+The DEBs are installed on the build host, not on the Android device. The
+following example uses both installed packages to cross-compile an application:
+
+```sh
+export NDK=/usr/lib/android-sdk/ndk/28.0.13004108
+export NDK_TOOLS=$NDK/toolchains/llvm/prebuilt/linux-x86_64
+export ANDROID_ACPP=/opt/acpp-android-arm64-v8a
+/opt/acpp/bin/acpp --acpp-targets=generic --acpp-clang=/usr/bin/clang++-19 \
+  --target=aarch64-linux-android31 --sysroot="$NDK_TOOLS/sysroot" \
+  -resource-dir="$NDK_TOOLS/lib/clang/19" -B"$NDK_TOOLS/bin" \
+  --rtlib=compiler-rt -unwindlib=libunwind -std=c++17 -O2 \
+  android_sycl_test.cpp -L"$ANDROID_ACPP/lib" \
+  -L"$ANDROID_ACPP/lib/hipSYCL/ext/llvm-19/lib" -o android_sycl_test
+
+adb shell mkdir -p /data/local/tmp/sycl
+adb push "$ANDROID_ACPP/." /data/local/tmp/sycl/
+adb push android_sycl_test /data/local/tmp/sycl/
+adb shell
+```
+
+In the device shell, configure the JIT tools and writable cache:
+
+```sh
+cd /data/local/tmp/sycl
+mkdir -p cache
+export ACPP_APPDB_DIR=$PWD/cache TMPDIR=$PWD/cache
+export ACPP_APP_LLC_PATH=$PWD/lib/hipSYCL/ext/llvm-19/bin/llc
+export ACPP_APP_OPT_PATH=$PWD/lib/hipSYCL/ext/llvm-19/bin/opt
+export ACPP_APP_LLD_PATH=$PWD/lib/hipSYCL/ext/llvm-19/bin/lld
+export ACPP_APP_CLSPV_PATH=$PWD/lib/hipSYCL/ext/clspv/bin/clspv
+export ACPP_APP_BITCODE_PATH=$PWD/lib/hipSYCL/bitcode
+export LD_LIBRARY_PATH=$PWD/lib:$PWD/lib/hipSYCL:$PWD/lib/hipSYCL/llvm-to-backend:$PWD/lib/hipSYCL/ext/llvm-19/lib
+ACPP_VISIBILITY_MASK=omp ./android_sycl_test
+ACPP_VISIBILITY_MASK=vk ./android_sycl_test
+```
+
+These are command-line device instructions; packaging the tools and bitcode
+inside an Android APK requires additional app-specific setup.
+
+## Manual build
+
+The remaining instructions describe an alternative manual build with older
+dependency versions; they are not required when using the presets above.
+
 Building and installing the project for Android is a complicated process, as it involves cross compilation through the Android Native Development Kit (NDK), and
 installation through the Android Debug Bridge (ADB). The SYCL programs must also be cross compiled when built using a separate native AdaptiveCpp compiler,
 and then executed through ADB. The `generic` compilation flow is supported and enables the OpenMP (host CPU) and Vulkan backends. This does however require

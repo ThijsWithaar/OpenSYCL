@@ -15,6 +15,18 @@ endif()
 set(ACPP_VERSION_MAJOR 26)
 set(ACPP_VERSION_MINOR 10)
 set(ACPP_VERSION_PATCH 0)
+set(CPACK_PACKAGE_CONTACT "https://adaptivecpp.github.io/")
+
+if(ACPP_ANDROID_DEPENDENCIES_ONLY)
+  project(hipSYCL VERSION ${ACPP_VERSION_MAJOR}.${ACPP_VERSION_MINOR}.${ACPP_VERSION_PATCH} LANGUAGES NONE)
+  include(cmake/debian.cmake)
+  debian_add_package(build-essential ccache clang clang-19 clang-tools-19 git cmake llvm-19 ninja-build python3)
+  include(cmake/AndroidClspv.cmake)
+  set(CPACK_PACKAGE_NAME "${android_package_name}")
+  include(cmake/PackagingDebian.cmake)
+  include(CPack)
+  return()
+endif()
 
 execute_process(
         COMMAND git status
@@ -75,6 +87,8 @@ if(NOT ACPP_VERSION_SUFFIX)
   endif()
 endif()
 
+include(cmake/debian.cmake)
+
 if(NOT DEFINED LLVM_MAIN_SRC_DIR)
   project(hipSYCL VERSION ${ACPP_VERSION_MAJOR}.${ACPP_VERSION_MINOR}.${ACPP_VERSION_PATCH})
 
@@ -88,6 +102,10 @@ else()
   else()
     set(LLVM_ADAPTIVECPP_LINK_INTO_TOOLS false)
   endif()
+endif()
+
+if(NOT CMAKE_CROSSCOMPILING)
+  debian_add_package(ocl-icd-opencl-dev opencl-clhpp-headers)
 endif()
 
 set(ACPP_EXPERIMENTAL_LLVM OFF CACHE BOOL "Whether to allow building AdaptiveCpp against unsupported LLVM versions")
@@ -1077,3 +1095,20 @@ mark_as_advanced(
   ADAPTIVECPP_INSTALL_CMAKE_DIR
 )
 
+if(UNIX AND NOT ANDROID)
+  set(ACPP_INSTALL_LDCONF TRUE CACHE BOOL
+  "Install a configuration int /etc/ld.so.conf.d such that applications can find the ACPP libraries by default")
+endif()
+if(UNIX AND ACPP_INSTALL_LDCONF)
+  file(WRITE ${PROJECT_BINARY_DIR}/30-adaptivecpp.conf "${CMAKE_INSTALL_PREFIX}/lib/hipSYCL\n")
+  install(FILES ${PROJECT_BINARY_DIR}/30-adaptivecpp.conf COMPONENT ACPP DESTINATION /etc/ld.so.conf.d)
+endif()
+
+if(DEFINED android_package_name)
+  set(CPACK_PACKAGE_NAME "${android_package_name}")
+else()
+  set(CPACK_PACKAGE_NAME "adaptivecpp-host")
+endif()
+
+include(cmake/PackagingDebian.cmake)
+include(CPack)
