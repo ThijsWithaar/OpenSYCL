@@ -379,6 +379,10 @@ T getEnvironmentVariableOrDefault(const std::string& Name,
 }
 
 ACPP_DEFAULT_VISIBILITY std::string getClangPath();
+#ifdef __ANDROID__
+ACPP_DEFAULT_VISIBILITY std::string getAndroidAppPath(const char* setting,
+                                                     std::string fallback = {});
+#endif
 ACPP_DEFAULT_VISIBILITY std::string getLLCPath();
 ACPP_DEFAULT_VISIBILITY std::string getLLDPath();
 ACPP_DEFAULT_VISIBILITY std::string getOptPath();

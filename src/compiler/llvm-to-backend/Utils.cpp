@@ -11,6 +11,7 @@
 
 #include "hipSYCL/compiler/llvm-to-backend/Utils.hpp"
 #include "hipSYCL/common/filesystem.hpp"
+#include "hipSYCL/common/settings.hpp"
 
 #include <llvm/Support/Program.h>
 
@@ -46,6 +47,13 @@ std::string replacePathPlaceholders(std::string path) {
 
 }
 
+#ifdef __ANDROID__
+std::string getAndroidAppPath(const char* setting, std::string fallback) {
+  common::settings::try_retrieve_environment_variable(setting, fallback);
+  return fallback;
+}
+#endif
+
 std::string getClangPath() {
   static std::string path;
   if(!path.empty())
@@ -57,6 +65,10 @@ std::string getClangPath() {
 }
 
 std::string getLLCPath() {
+#ifdef __ANDROID__
+  if(auto app_path = getAndroidAppPath("app_llc_path"); !app_path.empty())
+    return app_path;
+#endif
   static std::string path;
   if(!path.empty())
     return path;
@@ -75,6 +87,10 @@ std::string getLLCPath() {
 }
 
 std::string getLLDPath() {
+#ifdef __ANDROID__
+  if(auto app_path = getAndroidAppPath("app_lld_path"); !app_path.empty())
+    return app_path;
+#endif
   static std::string path;
   if(!path.empty())
     return path;
@@ -93,6 +109,10 @@ std::string getLLDPath() {
 }
 
 std::string getOptPath() {
+#ifdef __ANDROID__
+  if(auto app_path = getAndroidAppPath("app_opt_path"); !app_path.empty())
+    return app_path;
+#endif
   static std::string path;
   if(!path.empty())
     return path;
@@ -205,6 +225,10 @@ std::string getLibMvecDir() {
 }
 
 std::string getBitcodePath() {
+#ifdef __ANDROID__
+  if(auto app_path = getAndroidAppPath("app_bitcode_path"); !app_path.empty())
+    return app_path;
+#endif
 #ifndef _WIN32
   return common::filesystem::join_path(common::filesystem::get_lib_directory(),
                                     std::vector<std::string>{"hipSYCL", "bitcode"});

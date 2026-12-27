@@ -288,6 +288,9 @@ bool LLVMToCLSPVTranslator::translateToBackendFormat(
   }
 
   std::string CLSPV = ACPP_CLSPV_PATH;
+#ifdef __ANDROID__
+  CLSPV = getAndroidAppPath("app_clspv_path", CLSPV);
+#endif
 
   llvm::SmallVector<std::string> Args{"-x=ir",
                                       "--physical-storage-buffers",

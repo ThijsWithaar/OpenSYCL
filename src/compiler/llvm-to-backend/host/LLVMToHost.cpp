@@ -393,6 +393,9 @@ bool LLVMToHostTranslator::translateToBackendFormat(llvm::Module &FlavoredModule
                                                     };
 #else
   llvm::SmallVector<llvm::StringRef, 16> LldInvocation{LLDPath,
+#ifdef __ANDROID__
+                                                    "-flavor", "gnu",
+#endif
                                                     "-shared",
                                                     "-o",
                                                     OutputFileName,

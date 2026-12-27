@@ -85,6 +85,9 @@ std::vector<fs::path> get_plugin_search_paths()
   #define ACPP_BACKEND_LIB_FOLDER "lib"
   Dl_info info;
   if (dladdr(reinterpret_cast<void*>(&get_plugin_search_paths), &info)) {
+#ifdef __ANDROID__
+    paths.emplace_back(fs::path{info.dli_fname}.parent_path());
+#endif
     paths.emplace_back(fs::path{info.dli_fname}.parent_path() / "hipSYCL");
   }
 #else
@@ -177,6 +180,10 @@ void backend_loader::query_backends() {
 
       if(fs::is_regular_file(entry.status())){
         auto p = entry.path();
+#ifdef __ANDROID__
+        if(p.filename().string().find("librt-backend-") != 0)
+          continue;
+#endif
         if (p.extension().string() == shared_lib_extension) {
           std::string backend_name;
           void *handle;
